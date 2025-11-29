@@ -1,0 +1,1341 @@
+{% extends "base.html" %}
+
+{% block title %}POS System - Drinks POS{% endblock %}
+
+{% block content %}
+<div class="h-screen flex flex-col bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200 px-6 py-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div class="h-10 w-10 bg-primary rounded-lg flex items-center justify-center">
+                    <svg class="h-6 w-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-semibold text-gray-900">Drinks POS</h1>
+                    <p class="text-sm text-gray-500" id="business-name">Loading...</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <!-- Daily Sales -->
+                <div class="text-right">
+                    <p class="text-sm text-gray-500">Today's Sales</p>
+                    <p class="text-lg font-semibold text-gray-900" id="daily-sales">0.00 MAD</p>
+                </div>
+                
+                <!-- Import Data Button -->
+                <button id="import-data-btn" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                    Import Data
+                </button>
+                
+                <!-- User Menu -->
+                <div class="relative">
+                    <button id="user-menu-btn" class="flex items-center space-x-2 text-gray-700 hover:text-gray-900">
+                        <div class="h-8 w-8 bg-gray-300 rounded-full flex items-center justify-center">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                            </svg>
+                        </div>
+                        <span class="text-sm font-medium" id="username">User</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex overflow-hidden">
+        <!-- Product Selection Section -->
+        <div class="flex-1 flex flex-col">
+            <!-- Navigation Breadcrumb -->
+            <div class="bg-white border-b border-gray-200 px-6 py-4">
+                <nav class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2 text-sm">
+                        <button id="nav-brands" class="text-primary font-medium hover:text-primary-hover transition-colors">Brands</button>
+                        <span id="nav-separator-1" class="text-gray-400 hidden">></span>
+                        <button id="nav-categories" class="text-gray-500 hover:text-gray-700 hidden transition-colors">Categories</button>
+                        <span id="nav-separator-2" class="text-gray-400 hidden">></span>
+                        <button id="nav-products" class="text-gray-500 hover:text-gray-700 hidden transition-colors">Products</button>
+                    </div>
+                    
+                    <!-- Back Button -->
+                    <button id="back-btn" class="hidden bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-medium transition-colors flex items-center space-x-2">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                        <span>Back</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Content Area -->
+            <div class="flex-1 overflow-auto">
+                
+                <!-- Brand Selection View -->
+                <div id="brands-view" class="p-6">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-bold text-gray-900 mb-2">Select a Brand</h2>
+                        <p class="text-gray-600">Choose from our collection of premium alcohol brands</p>
+                    </div>
+                    
+                    <!-- Search Bar -->
+                    <div class="mb-6">
+                        <div class="relative max-w-md">
+                            <input type="text" id="brand-search" placeholder="Search brands..."
+                                   class="w-full pl-12 pr-4 py-4 text-lg border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary touch-manipulation">
+                            <svg class="absolute left-4 top-4.5 h-6 w-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    
+                    <!-- Brands Grid -->
+                    <div id="brands-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                        <!-- Brand cards will be loaded here -->
+                    </div>
+                    
+                    <!-- Loading State -->
+                    <div id="brands-loading" class="flex items-center justify-center h-64">
+                        <div class="text-center">
+                            <div class="spinner mx-auto mb-4"></div>
+                            <p class="text-gray-500">Loading brands...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Category Selection View -->
+                <div id="categories-view" class="p-6 hidden">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-bold text-gray-900 mb-2">Select Category & Package</h2>
+                        <p class="text-gray-600">Choose the type and package for <span id="selected-brand-name" class="font-semibold text-primary"></span></p>
+                    </div>
+                    
+                    <div id="categories-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Category cards will be loaded here -->
+                    </div>
+                </div>
+
+                <!-- Products View -->
+                <div id="products-view" class="p-6 hidden">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-bold text-gray-900 mb-2">Select Product</h2>
+                        <p class="text-gray-600">Choose from <span id="selected-category-name" class="font-semibold text-primary"></span> products</p>
+                    </div>
+                    
+                    <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                        <!-- Product cards will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cart Sidebar -->
+        <div class="w-96 bg-white border-l border-gray-200 flex flex-col">
+            <!-- Cart Header -->
+            <div class="px-6 py-4 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-semibold text-gray-900">Current Sale</h2>
+                    <button id="clear-cart-btn" class="text-sm text-gray-500 hover:text-gray-700">Clear All</button>
+                </div>
+            </div>
+
+            <!-- Cart Items -->
+            <div class="flex-1 overflow-auto">
+                <div id="cart-items" class="p-6 space-y-4">
+                    <!-- Cart items will be added here -->
+                </div>
+                
+                <!-- Empty Cart -->
+                <div id="cart-empty" class="flex items-center justify-center h-full">
+                    <div class="text-center">
+                        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-2.5 5M7 13v8a2 2 0 002 2h6a2 2 0 002-2v-8m-8 0V9a2 2 0 012-2h4a2 2 0 012 2v4.01"></path>
+                        </svg>
+                        <p class="mt-2 text-sm text-gray-500">Your cart is empty</p>
+                        <p class="text-xs text-gray-400">Select products to start a sale</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cart Summary -->
+            <div id="cart-summary" class="hidden border-t border-gray-200 p-6 space-y-4">
+                <div class="space-y-2">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600">Subtotal</span>
+                        <span id="cart-subtotal">0.00 MAD</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600">Tax</span>
+                        <span id="cart-tax">0.00 MAD</span>
+                    </div>
+                    <div class="flex justify-between text-lg font-semibold">
+                        <span>Total</span>
+                        <span id="cart-total">0.00 MAD</span>
+                    </div>
+                </div>
+
+                <button id="checkout-btn" class="w-full bg-primary hover:bg-primary-hover text-white py-4 px-6 rounded-xl font-semibold text-lg transition-colors touch-manipulation shadow-lg">
+                    Complete Sale
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Import Data Modal -->
+<div id="import-data-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full mx-4">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-semibold text-gray-900">Import Product Data</h3>
+                <button id="close-import-modal-btn" class="text-gray-400 hover:text-gray-600">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <h4 class="font-medium text-blue-900 mb-2">Import Open Units Database</h4>
+                    <p class="text-sm text-blue-700 mb-3">
+                        Import the comprehensive alcohol database with brands, categories, and pricing.
+                    </p>
+                    <button id="import-open-units-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg font-medium transition-colors">
+                        Import Open Units Data
+                    </button>
+                </div>
+                
+                <div class="text-center">
+                    <span class="text-gray-500 text-sm">or</span>
+                </div>
+                
+                <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                    <h4 class="font-medium text-gray-900 mb-2">Upload Custom CSV</h4>
+                    <p class="text-sm text-gray-600 mb-3">
+                        Upload your own product data in CSV format.
+                    </p>
+                    <button id="upload-custom-csv-btn" class="w-full bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg font-medium transition-colors">
+                        Upload CSV File
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Custom CSV Upload Modal -->
+<div id="csv-upload-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full mx-4">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-semibold text-gray-900">Upload Products CSV</h3>
+                <button id="close-csv-modal-btn" class="text-gray-400 hover:text-gray-600">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <p class="text-sm text-gray-600 mb-4">
+                        Upload a CSV file with your products. Supports two formats:
+                    </p>
+                    
+                    <div class="space-y-3">
+                        <div>
+                            <p class="text-xs font-medium text-gray-700 mb-1">Open Units Format (auto-detected):</p>
+                            <div class="bg-blue-50 rounded-lg p-2 text-xs font-mono text-blue-700">
+                                Product, Brand, Category, Style, Quantity, Quantity Units, Package, ABV, ...
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <p class="text-xs font-medium text-gray-700 mb-1">Standard Format:</p>
+                            <div class="bg-gray-50 rounded-lg p-2 text-xs font-mono text-gray-700">
+                                sku, product_name, brand, category, size_ml, price, cost, stock, tax, barcode
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <p class="text-xs text-gray-500 mt-2">
+                        <strong>Standard format required:</strong> sku, product_name, price, brand<br>
+                        <strong>Open Units format:</strong> Auto-generates SKUs and prices
+                    </p>
+                </div>
+
+                <form id="csv-upload-form" enctype="multipart/form-data">
+                    <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
+                        <input type="file" id="csv-file-input" name="file" accept=".csv" class="hidden">
+                        <div id="upload-area" class="cursor-pointer">
+                            <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                            </svg>
+                            <p class="mt-2 text-sm text-gray-600">
+                                <span class="font-medium text-primary">Click to upload</span> or drag and drop
+                            </p>
+                            <p class="text-xs text-gray-500">CSV files only</p>
+                        </div>
+                        <div id="file-selected" class="hidden">
+                            <svg class="mx-auto h-12 w-12 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <p class="mt-2 text-sm text-green-600 font-medium" id="selected-filename"></p>
+                        </div>
+                    </div>
+
+                    <div class="flex space-x-3 pt-4">
+                        <button type="button" id="cancel-csv-btn" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">
+                            Cancel
+                        </button>
+                        <button type="submit" id="upload-csv-submit-btn" class="flex-1 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg font-medium" disabled>
+                            Upload CSV
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Modal -->
+<div id="payment-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full mx-4">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-semibold text-gray-900">Payment</h3>
+                <button id="close-payment-modal-btn" class="text-gray-400 hover:text-gray-600">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Customer Info -->
+            <div class="mb-6">
+                <div class="flex items-center space-x-3 bg-gray-50 p-4 rounded-lg">
+                    <div class="h-10 w-10 bg-primary rounded-full flex items-center justify-center">
+                        <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-900">Walk-in Customer</p>
+                        <p class="text-sm text-gray-500">Cash Sale</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Select Payment Method -->
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-3">Select a payment method</label>
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" class="payment-method-btn active bg-primary text-white p-4 rounded-lg border-2 border-primary flex items-center justify-center space-x-2 transition-colors" data-method="cash">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                        </svg>
+                        <span class="font-medium">Cash</span>
+                    </button>
+                    <button type="button" class="payment-method-btn bg-gray-50 text-gray-700 p-4 rounded-lg border-2 border-gray-200 hover:border-gray-300 flex items-center justify-center space-x-2 transition-colors" data-method="card">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                        </svg>
+                        <span class="font-medium">Card</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Transaction Details -->
+            <div class="mb-6 bg-gray-50 p-4 rounded-lg">
+                <h4 class="font-medium text-gray-900 mb-3">Transaction Details</h4>
+                <div id="payment-items" class="space-y-2 text-sm">
+                    <!-- Items will be populated here -->
+                </div>
+                <div class="border-t border-gray-200 mt-3 pt-3">
+                    <div class="flex justify-between text-sm text-gray-600 mb-1">
+                        <span>Items (<span id="payment-item-count">0</span>)</span>
+                        <span id="payment-subtotal">0.00 MAD</span>
+                    </div>
+                    <div class="flex justify-between text-sm text-gray-600 mb-2">
+                        <span>Tax (0%)</span>
+                        <span id="payment-tax">0.00 MAD</span>
+                    </div>
+                    <div class="flex justify-between text-lg font-semibold text-gray-900">
+                        <span>Total</span>
+                        <span id="payment-total">0.00 MAD</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Amount Display -->
+            <div class="text-center mb-6">
+                <div class="text-4xl font-bold text-gray-900" id="payment-amount-display">0.00 MAD</div>
+            </div>
+
+            <!-- Number Pad -->
+            <div class="grid grid-cols-3 gap-3 mb-6" id="number-pad">
+                <button type="button" class="number-btn bg-gray-100 hover:bg-gray-200 text-gray-900 p-4 rounded-lg font-semibold text-xl transition-colors touch-manipulation" data-number="1">1</button>
+                <button type="button" class="number-btn bg-gray-100 hover:bg-gray-200 text-gray-900 p-4 rounded-lg font-semibold text-xl transition-colors touch-manipulation" data-number="2">2</button>
+                <button type="button" class="number-btn bg-gray-100 hover:bg-gray-200 text-gray-900 p-4 rounded-lg font-semibold text-xl transition-colors touch-manipulation" data-number="3">3</button>
+                <button type="button" class="number-btn bg-gray-100 hover:bg-gray-200 text-gray-900 p-4 rounded-lg font-semibold text-xl transition-colors touch-manipulation" data-number="4">4</button>
+                <button type="button" class="number-btn bg-gray-100 hover:bg-gray-200 text-gray-900 p-4 rounded-lg font-semibold text-xl transition-colors touch-manipulation" data-number="5">5</button>
+                <button type="button" class="number-btn bg-gray-100 hover:bg-gray-200 text-gray-900 p-4 rounded-lg font-semibold text-xl transition-colors touch-manipulation" data-number="6">6</button>
+                <button type="button" class="number-btn bg-gray-100 hover:bg-gray-200 text-gray-900 p-4 rounded-lg font-semibold text-xl transition-colors touch-manipulation" data-number="7">7</button>
+                <button type="button" class="number-btn bg-gray-100 hover:bg-gray-200 text-gray-900 p-4 rounded-lg font-semibold text-xl transition-colors touch-manipulation" data-number="8">8</button>
+                <button type="button" class="number-btn bg-gray-100 hover:bg-gray-200 text-gray-900 p-4 rounded-lg font-semibold text-xl transition-colors touch-manipulation" data-number="9">9</button>
+                <button type="button" class="bg-gray-100 hover:bg-gray-200 text-gray-900 p-4 rounded-lg font-semibold text-xl transition-colors touch-manipulation" id="clear-amount-btn">C</button>
+                <button type="button" class="number-btn bg-gray-100 hover:bg-gray-200 text-gray-900 p-4 rounded-lg font-semibold text-xl transition-colors touch-manipulation" data-number="0">0</button>
+                <button type="button" class="bg-gray-100 hover:bg-gray-200 text-gray-900 p-4 rounded-lg font-semibold text-xl transition-colors touch-manipulation" id="backspace-btn">
+                    <svg class="h-6 w-6 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex space-x-3">
+                <button type="button" id="cancel-payment-btn" class="flex-1 px-6 py-4 border border-gray-300 rounded-xl text-gray-700 hover:bg-gray-50 font-medium transition-colors touch-manipulation">
+                    Cancel
+                </button>
+                <button type="button" id="complete-payment-btn" class="flex-1 bg-primary hover:bg-primary-hover text-white px-6 py-4 rounded-xl font-semibold transition-colors touch-manipulation shadow-lg">
+                    Pay Now
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Global state
+let brands = [];
+let selectedBrand = null;
+let selectedCategory = null;
+let selectedPackageType = null;
+let cart = [];
+let currentView = 'brands'; // brands, categories, products
+
+// Initialize the POS system
+document.addEventListener('DOMContentLoaded', function() {
+    loadBrands();
+    loadDailySales();
+    setupEventListeners();
+});
+
+// Payment modal state
+let paymentAmount = '';
+let selectedPaymentMethod = 'cash';
+
+// Event listeners
+function setupEventListeners() {
+    // Navigation
+    document.getElementById('nav-brands').addEventListener('click', () => showView('brands'));
+    document.getElementById('nav-categories').addEventListener('click', () => showView('categories'));
+    document.getElementById('nav-products').addEventListener('click', () => showView('products'));
+    document.getElementById('back-btn').addEventListener('click', goBack);
+    
+    // Search
+    document.getElementById('brand-search').addEventListener('input', filterBrands);
+    
+    // Cart functionality
+    document.getElementById('clear-cart-btn').addEventListener('click', clearCart);
+    document.getElementById('checkout-btn').addEventListener('click', showPaymentModal);
+    
+    // Import functionality
+    document.getElementById('import-data-btn').addEventListener('click', showImportModal);
+    document.getElementById('close-import-modal-btn').addEventListener('click', hideImportModal);
+    document.getElementById('import-open-units-btn').addEventListener('click', importOpenUnitsData);
+    document.getElementById('upload-custom-csv-btn').addEventListener('click', showCustomCSVUpload);
+    
+    // CSV Upload functionality
+    document.getElementById('close-csv-modal-btn').addEventListener('click', hideCustomCSVUpload);
+    document.getElementById('cancel-csv-btn').addEventListener('click', hideCustomCSVUpload);
+    document.getElementById('csv-upload-form').addEventListener('submit', uploadCustomCSV);
+    document.getElementById('upload-area').addEventListener('click', () => document.getElementById('csv-file-input').click());
+    document.getElementById('csv-file-input').addEventListener('change', handleFileSelect);
+    
+    // Barcode scanner support
+    setupBarcodeScanner();
+    
+    // Close modals on outside click
+    document.getElementById('import-data-modal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            hideImportModal();
+        }
+    });
+    
+    document.getElementById('csv-upload-modal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            hideCustomCSVUpload();
+        }
+    });
+    
+    // Payment modal functionality
+    document.getElementById('close-payment-modal-btn').addEventListener('click', hidePaymentModal);
+    document.getElementById('cancel-payment-btn').addEventListener('click', hidePaymentModal);
+    document.getElementById('complete-payment-btn').addEventListener('click', completePayment);
+    
+    // Payment method selection
+    document.querySelectorAll('.payment-method-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.payment-method-btn').forEach(b => {
+                b.classList.remove('active', 'bg-primary', 'text-white', 'border-primary');
+                b.classList.add('bg-gray-50', 'text-gray-700', 'border-gray-200');
+            });
+            this.classList.add('active', 'bg-primary', 'text-white', 'border-primary');
+            this.classList.remove('bg-gray-50', 'text-gray-700', 'border-gray-200');
+            selectedPaymentMethod = this.dataset.method;
+        });
+    });
+    
+    // Number pad functionality
+    document.querySelectorAll('.number-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            paymentAmount += this.dataset.number;
+            updatePaymentDisplay();
+        });
+    });
+    
+    document.getElementById('clear-amount-btn').addEventListener('click', function() {
+        paymentAmount = '';
+        updatePaymentDisplay();
+    });
+    
+    document.getElementById('backspace-btn').addEventListener('click', function() {
+        paymentAmount = paymentAmount.slice(0, -1);
+        updatePaymentDisplay();
+    });
+    
+    // Close payment modal on outside click
+    document.getElementById('payment-modal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            hidePaymentModal();
+        }
+    });
+}
+
+// View management
+function showView(view) {
+    // Hide all views
+    document.getElementById('brands-view').classList.add('hidden');
+    document.getElementById('categories-view').classList.add('hidden');
+    document.getElementById('products-view').classList.add('hidden');
+    
+    // Update navigation
+    updateNavigation(view);
+    
+    // Show selected view
+    document.getElementById(`${view}-view`).classList.remove('hidden');
+    currentView = view;
+}
+
+function updateNavigation(activeView) {
+    const navItems = {
+        'nav-brands': activeView === 'brands',
+        'nav-categories': activeView === 'categories' || activeView === 'products',
+        'nav-products': activeView === 'products'
+    };
+    
+    const separators = {
+        'nav-separator-1': activeView === 'categories' || activeView === 'products',
+        'nav-separator-2': activeView === 'products'
+    };
+    
+    // Update nav items
+    Object.entries(navItems).forEach(([id, show]) => {
+        const element = document.getElementById(id);
+        if (show) {
+            element.classList.remove('hidden');
+            element.classList.toggle('text-primary', activeView === id.split('-')[1]);
+            element.classList.toggle('font-medium', activeView === id.split('-')[1]);
+        } else {
+            element.classList.add('hidden');
+        }
+    });
+    
+    // Update separators
+    Object.entries(separators).forEach(([id, show]) => {
+        const element = document.getElementById(id);
+        element.classList.toggle('hidden', !show);
+    });
+    
+    // Show/hide back button
+    const backBtn = document.getElementById('back-btn');
+    if (activeView === 'brands') {
+        backBtn.classList.add('hidden');
+    } else {
+        backBtn.classList.remove('hidden');
+    }
+}
+
+// Back button functionality
+function goBack() {
+    if (currentView === 'products') {
+        showView('categories');
+        loadCategories(selectedBrand.id);
+    } else if (currentView === 'categories') {
+        showView('brands');
+        selectedBrand = null;
+        selectedCategory = null;
+        selectedPackageType = null;
+    }
+}
+
+// Load brands from API
+async function loadBrands() {
+    try {
+        const result = await apiCall('/api/brands');
+        brands = result;
+        renderBrands();
+    } catch (error) {
+        console.error('Error loading brands:', error);
+        showBrandsEmpty();
+    }
+}
+
+// Render brands grid
+function renderBrands() {
+    const grid = document.getElementById('brands-grid');
+    const loading = document.getElementById('brands-loading');
+    
+    loading.style.display = 'none';
+    
+    if (brands.length === 0) {
+        showBrandsEmpty();
+        return;
+    }
+    
+    grid.innerHTML = brands.map(brand => `
+        <div class="brand-card bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-lg hover:border-primary transition-all cursor-pointer group touch-manipulation" 
+             data-brand-id="${brand.id}">
+            <div class="text-center">
+                <div class="h-24 w-full mb-4 bg-gray-50 rounded-xl flex items-center justify-center overflow-hidden">
+                    ${brand.logo_url ? 
+                        `<img src="${brand.logo_url}" alt="${brand.name}" class="max-h-20 max-w-full object-contain">` :
+                        `<div class="text-3xl font-bold text-gray-400">${brand.name.charAt(0)}</div>`
+                    }
+                </div>
+                <h3 class="font-semibold text-gray-900 mb-2 group-hover:text-primary transition-colors text-base">${brand.name}</h3>
+                <p class="text-sm text-gray-500">${brand.product_count} products</p>
+            </div>
+        </div>
+    `).join('');
+    
+    // Add click handlers to brand cards
+    document.querySelectorAll('.brand-card').forEach(card => {
+        card.addEventListener('click', function() {
+            const brandId = parseInt(this.dataset.brandId);
+            selectBrand(brandId);
+        });
+    });
+}
+
+// Filter brands
+function filterBrands() {
+    const searchTerm = document.getElementById('brand-search').value.toLowerCase();
+    const filteredBrands = brands.filter(brand => 
+        brand.name.toLowerCase().includes(searchTerm)
+    );
+    
+    const grid = document.getElementById('brands-grid');
+    
+    if (filteredBrands.length === 0) {
+        grid.innerHTML = '<div class="col-span-full text-center py-12"><p class="text-gray-500">No brands found</p></div>';
+        return;
+    }
+    
+    grid.innerHTML = filteredBrands.map(brand => `
+        <div class="brand-card bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-lg transition-all cursor-pointer group" 
+             data-brand-id="${brand.id}">
+            <div class="text-center">
+                <div class="h-20 w-full mb-4 bg-gray-50 rounded-lg flex items-center justify-center overflow-hidden">
+                    ${brand.logo_url ? 
+                        `<img src="${brand.logo_url}" alt="${brand.name}" class="max-h-16 max-w-full object-contain">` :
+                        `<div class="text-2xl font-bold text-gray-400">${brand.name.charAt(0)}</div>`
+                    }
+                </div>
+                <h3 class="font-semibold text-gray-900 mb-1 group-hover:text-primary transition-colors">${brand.name}</h3>
+                <p class="text-sm text-gray-500">${brand.product_count} products</p>
+            </div>
+        </div>
+    `).join('');
+    
+    // Re-add click handlers
+    document.querySelectorAll('.brand-card').forEach(card => {
+        card.addEventListener('click', function() {
+            const brandId = parseInt(this.dataset.brandId);
+            selectBrand(brandId);
+        });
+    });
+}
+
+// Select brand and load categories
+async function selectBrand(brandId) {
+    selectedBrand = brands.find(b => b.id === brandId);
+    document.getElementById('selected-brand-name').textContent = selectedBrand.name;
+    
+    try {
+        const categories = await apiCall(`/api/brands/${brandId}/categories`);
+        renderCategories(categories);
+        showView('categories');
+    } catch (error) {
+        console.error('Error loading categories:', error);
+        showFlashMessage('Error loading categories', 'error');
+    }
+}
+
+// Render categories
+function renderCategories(categories) {
+    const grid = document.getElementById('categories-grid');
+    
+    const categoryCards = [];
+    
+    Object.entries(categories).forEach(([category, packages]) => {
+        Object.entries(packages).forEach(([packageType, count]) => {
+            const icon = getCategoryIcon(category, packageType);
+            const displayName = `${category} - ${packageType.charAt(0).toUpperCase() + packageType.slice(1)}`;
+            
+            categoryCards.push(`
+                <div class="category-card bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-lg hover:border-primary transition-all cursor-pointer group touch-manipulation"
+                     data-category="${category}" data-package-type="${packageType}">
+                    <div class="flex items-center space-x-4">
+                        <div class="h-16 w-16 bg-primary/10 rounded-xl flex items-center justify-center">
+                            ${icon}
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="font-semibold text-gray-900 group-hover:text-primary transition-colors text-lg">${displayName}</h3>
+                            <p class="text-sm text-gray-500 mt-1">${count} products available</p>
+                        </div>
+                        <div class="text-gray-400">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            `);
+        });
+    });
+    
+    grid.innerHTML = categoryCards.join('');
+    
+    // Add click handlers
+    document.querySelectorAll('.category-card').forEach(card => {
+        card.addEventListener('click', function() {
+            selectedCategory = this.dataset.category;
+            selectedPackageType = this.dataset.packageType;
+            loadProducts();
+        });
+    });
+}
+
+// Load products for selected category
+async function loadProducts() {
+    try {
+        const products = await apiCall(`/api/brands/${selectedBrand.id}/products?category=${selectedCategory}&package_type=${selectedPackageType}`);
+        renderProducts(products);
+        document.getElementById('selected-category-name').textContent = `${selectedCategory} - ${selectedPackageType}`;
+        showView('products');
+    } catch (error) {
+        console.error('Error loading products:', error);
+        showFlashMessage('Error loading products', 'error');
+    }
+}
+
+// Render products
+function renderProducts(products) {
+    const grid = document.getElementById('products-grid');
+    
+    if (products.length === 0) {
+        grid.innerHTML = '<div class="col-span-full text-center py-12"><p class="text-gray-500">No products found</p></div>';
+        return;
+    }
+    
+    grid.innerHTML = products.map(product => `
+        <div class="product-card bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-lg hover:border-primary transition-all cursor-pointer touch-manipulation" 
+             data-product-id="${product.id}">
+            <div class="text-center">
+                <!-- Product Image -->
+                <div class="h-32 w-full mx-auto bg-gray-50 rounded-xl flex items-center justify-center mb-4 overflow-hidden">
+                    ${product.image_url ? 
+                        `<img src="${product.image_url}" alt="${product.product_name}" class="max-h-full max-w-full object-contain p-2" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+                         <div style="display:none" class="h-20 w-20 flex items-center justify-center">${getCategoryIcon(product.category, product.package_type)}</div>` :
+                        `<div class="h-20 w-20">${getCategoryIcon(product.category, product.package_type)}</div>`
+                    }
+                </div>
+                
+                <!-- Category Badge -->
+                <div class="mb-3">
+                    ${getCategoryBadge(product.category)}
+                </div>
+                
+                <h3 class="font-semibold text-gray-900 text-base mb-2 line-clamp-2 min-h-[3rem]">${product.product_name}</h3>
+                <p class="text-sm text-gray-600 mb-3">
+                    ${product.volume_ml ? `${product.volume_ml}ml` : ''} 
+                    ${product.abv ? `• ${product.abv}% ABV` : ''}
+                </p>
+                <p class="text-xl font-bold text-primary mb-2">${formatCurrency(product.price)}</p>
+                <p class="text-sm text-gray-500">Stock: ${product.stock}</p>
+            </div>
+        </div>
+    `).join('');
+    
+    // Add click handlers to product cards
+    document.querySelectorAll('.product-card').forEach(card => {
+        card.addEventListener('click', function() {
+            const productId = parseInt(this.dataset.productId);
+            const product = products.find(p => p.id === productId);
+            addToCart(product);
+        });
+    });
+}
+
+// Get category icon
+function getCategoryIcon(category, packageType) {
+    const icons = {
+        'Beer': {
+            'bottle': '<svg class="h-6 w-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>',
+            'can': '<svg class="h-6 w-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>',
+            'draught': '<svg class="h-6 w-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 20h20"></path></svg>'
+        },
+        'Cider': {
+            'bottle': '<svg class="h-6 w-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>',
+            'can': '<svg class="h-6 w-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>',
+            'draught': '<svg class="h-6 w-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 20h20"></path></svg>'
+        }
+    };
+    
+    return icons[category]?.[packageType] || '<svg class="h-6 w-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>';
+}
+
+// Get category badge
+function getCategoryBadge(category) {
+    const badges = {
+        'Beer': 'bg-amber-100 text-amber-800',
+        'Cider': 'bg-green-100 text-green-800',
+        'Wine': 'bg-purple-100 text-purple-800',
+        'Spirits': 'bg-red-100 text-red-800',
+        'Lager': 'bg-yellow-100 text-yellow-800',
+        'IPA': 'bg-orange-100 text-orange-800',
+        'Ale': 'bg-blue-100 text-blue-800',
+        'Stout': 'bg-gray-100 text-gray-800',
+        'Porter': 'bg-stone-100 text-stone-800'
+    };
+    
+    const badgeColor = badges[category] || 'bg-gray-100 text-gray-800';
+    return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${badgeColor}">${category}</span>`;
+}
+
+// Cart functionality
+function addToCart(product) {
+    if (product.stock <= 0) {
+        showFlashMessage('Product is out of stock', 'warning');
+        return;
+    }
+    
+    const existingItem = cart.find(item => item.product.id === product.id);
+    
+    if (existingItem) {
+        if (existingItem.quantity < product.stock) {
+            existingItem.quantity += 1;
+        } else {
+            showFlashMessage('Not enough stock available', 'warning');
+            return;
+        }
+    } else {
+        cart.push({
+            product: product,
+            quantity: 1
+        });
+    }
+    
+    renderCart();
+    showFlashMessage(`${product.product_name} added to cart`, 'success');
+}
+
+function renderCart() {
+    const cartItems = document.getElementById('cart-items');
+    const cartEmpty = document.getElementById('cart-empty');
+    const cartSummary = document.getElementById('cart-summary');
+    
+    if (cart.length === 0) {
+        cartItems.innerHTML = '';
+        cartEmpty.style.display = 'flex';
+        cartSummary.classList.add('hidden');
+        return;
+    }
+    
+    cartEmpty.style.display = 'none';
+    cartSummary.classList.remove('hidden');
+    
+    cartItems.innerHTML = cart.map(item => `
+        <div class="bg-gray-50 rounded-lg p-4">
+            <div class="flex items-center justify-between mb-2">
+                <h4 class="font-medium text-gray-900 text-sm">${item.product.product_name}</h4>
+                <button class="text-gray-400 hover:text-red-500" onclick="removeFromCart(${item.product.id})">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <p class="text-xs text-gray-500 mb-3">
+                ${item.product.brand_name} • ${item.product.volume_ml}ml • ${item.product.package_type}
+            </p>
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <button class="w-8 h-8 rounded-full bg-white border border-gray-300 flex items-center justify-center hover:bg-gray-50" 
+                            onclick="updateCartQuantity(${item.product.id}, ${item.quantity - 1})">
+                        <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+                        </svg>
+                    </button>
+                    <span class="w-8 text-center font-medium">${item.quantity}</span>
+                    <button class="w-8 h-8 rounded-full bg-white border border-gray-300 flex items-center justify-center hover:bg-gray-50"
+                            onclick="updateCartQuantity(${item.product.id}, ${item.quantity + 1})">
+                        <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="text-right">
+                    <p class="text-sm font-medium">${formatCurrency(item.product.price * item.quantity)}</p>
+                    <p class="text-xs text-gray-500">${formatCurrency(item.product.price)} each</p>
+                </div>
+            </div>
+        </div>
+    `).join('');
+    
+    // Update summary
+    const subtotal = cart.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
+    const tax = subtotal * 0.2; // 20% tax
+    const total = subtotal + tax;
+    
+    document.getElementById('cart-subtotal').textContent = formatCurrency(subtotal);
+    document.getElementById('cart-tax').textContent = formatCurrency(tax);
+    document.getElementById('cart-total').textContent = formatCurrency(total);
+}
+
+function removeFromCart(productId) {
+    cart = cart.filter(item => item.product.id !== productId);
+    renderCart();
+}
+
+function updateCartQuantity(productId, quantity) {
+    const item = cart.find(item => item.product.id === productId);
+    if (item) {
+        if (quantity <= 0) {
+            removeFromCart(productId);
+        } else if (quantity <= item.product.stock) {
+            item.quantity = quantity;
+            renderCart();
+        } else {
+            showFlashMessage('Not enough stock available', 'warning');
+        }
+    }
+}
+
+function clearCart() {
+    cart = [];
+    renderCart();
+    showFlashMessage('Cart cleared', 'info');
+}
+
+// Checkout
+async function checkout() {
+    if (cart.length === 0) {
+        showFlashMessage('Cart is empty', 'warning');
+        return;
+    }
+    
+    const subtotal = cart.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
+    const tax = subtotal * 0.2;
+    const total = subtotal + tax;
+    
+    const transactionData = {
+        total_amount: total,
+        tax_amount: tax,
+        items_count: cart.reduce((sum, item) => sum + item.quantity, 0),
+        payment_method: 'cash',
+        items: cart.map(item => ({
+            product_id: item.product.id,
+            quantity: item.quantity,
+            unit_price: item.product.price,
+            total_price: item.product.price * item.quantity
+        }))
+    };
+    
+    try {
+        const result = await apiCall('/api/transaction', 'POST', transactionData);
+        
+        if (result.success) {
+            showFlashMessage(`Sale completed! Transaction: ${result.transaction_id}`, 'success');
+            clearCart();
+            loadBrands(); // Refresh to update stock counts
+            loadDailySales();
+        }
+    } catch (error) {
+        console.error('Checkout error:', error);
+    }
+}
+
+// Import functionality
+function showImportModal() {
+    document.getElementById('import-data-modal').classList.remove('hidden');
+}
+
+function hideImportModal() {
+    document.getElementById('import-data-modal').classList.add('hidden');
+}
+
+async function importOpenUnitsData() {
+    const btn = document.getElementById('import-open-units-btn');
+    const originalText = btn.textContent;
+    
+    try {
+        btn.disabled = true;
+        btn.textContent = 'Importing...';
+        
+        const result = await apiCall('/api/upload-open-units-csv', 'POST');
+        
+        if (result.success) {
+            showFlashMessage(result.message, 'success');
+            hideImportModal();
+            loadBrands(); // Refresh brands
+        }
+    } catch (error) {
+        console.error('Import error:', error);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = originalText;
+    }
+}
+
+// Load daily sales
+async function loadDailySales() {
+    try {
+        const result = await apiCall('/api/reports/daily');
+        document.getElementById('daily-sales').textContent = formatCurrency(result.total_sales);
+    } catch (error) {
+        console.error('Error loading daily sales:', error);
+    }
+}
+
+// Show empty brands state
+function showBrandsEmpty() {
+    const grid = document.getElementById('brands-grid');
+    grid.innerHTML = `
+        <div class="col-span-full text-center py-12">
+            <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2 2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+            </svg>
+            <h3 class="mt-2 text-sm font-medium text-gray-900">No brands found</h3>
+            <p class="mt-1 text-sm text-gray-500">Import data to get started with your product catalog.</p>
+            <button class="mt-6 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg font-medium" onclick="showImportModal()">
+                Import Data
+            </button>
+        </div>
+    `;
+}
+
+// Custom CSV Upload functionality
+function showCustomCSVUpload() {
+    hideImportModal();
+    document.getElementById('csv-upload-modal').classList.remove('hidden');
+}
+
+function hideCustomCSVUpload() {
+    document.getElementById('csv-upload-modal').classList.add('hidden');
+    document.getElementById('csv-upload-form').reset();
+    document.getElementById('upload-area').classList.remove('hidden');
+    document.getElementById('file-selected').classList.add('hidden');
+    document.getElementById('upload-csv-submit-btn').disabled = true;
+}
+
+function handleFileSelect(e) {
+    const file = e.target.files[0];
+    if (file) {
+        document.getElementById('upload-area').classList.add('hidden');
+        document.getElementById('file-selected').classList.remove('hidden');
+        document.getElementById('selected-filename').textContent = file.name;
+        document.getElementById('upload-csv-submit-btn').disabled = false;
+    }
+}
+
+async function uploadCustomCSV(e) {
+    e.preventDefault();
+    
+    const fileInput = document.getElementById('csv-file-input');
+    const file = fileInput.files[0];
+    
+    if (!file) {
+        showFlashMessage('Please select a CSV file', 'warning');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    const submitBtn = document.getElementById('upload-csv-submit-btn');
+    const originalText = submitBtn.textContent;
+    
+    try {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Uploading...';
+        
+        const response = await fetch('/api/upload-csv', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (!response.ok) {
+            throw new Error(result.message || 'Upload failed');
+        }
+        
+        if (result.success) {
+            let message = result.message;
+            if (result.errors && result.errors.length > 0) {
+                message += '\n\nErrors:\n' + result.errors.join('\n');
+            }
+            showFlashMessage(message, result.errors && result.errors.length > 0 ? 'warning' : 'success');
+            hideCustomCSVUpload();
+            loadBrands(); // Refresh the brands list
+        }
+    } catch (error) {
+        showFlashMessage(error.message, 'error');
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+    }
+}
+
+// Payment Modal Functions
+function showPaymentModal() {
+    if (cart.length === 0) {
+        showFlashMessage('Cart is empty', 'warning');
+        return;
+    }
+    
+    // Populate payment modal with cart data
+    populatePaymentModal();
+    document.getElementById('payment-modal').classList.remove('hidden');
+    
+    // Set default payment amount to total
+    paymentAmount = getTotalAmount().toString();
+    updatePaymentDisplay();
+}
+
+function hidePaymentModal() {
+    document.getElementById('payment-modal').classList.add('hidden');
+    paymentAmount = '';
+    selectedPaymentMethod = 'cash';
+    
+    // Reset payment method buttons
+    document.querySelectorAll('.payment-method-btn').forEach(btn => {
+        btn.classList.remove('active', 'bg-primary', 'text-white', 'border-primary');
+        btn.classList.add('bg-gray-50', 'text-gray-700', 'border-gray-200');
+    });
+    
+    // Set cash as default
+    const cashBtn = document.querySelector('[data-method="cash"]');
+    if (cashBtn) {
+        cashBtn.classList.add('active', 'bg-primary', 'text-white', 'border-primary');
+        cashBtn.classList.remove('bg-gray-50', 'text-gray-700', 'border-gray-200');
+    }
+}
+
+function populatePaymentModal() {
+    const itemsContainer = document.getElementById('payment-items');
+    const itemCount = document.getElementById('payment-item-count');
+    const subtotal = document.getElementById('payment-subtotal');
+    const tax = document.getElementById('payment-tax');
+    const total = document.getElementById('payment-total');
+    
+    // Populate items
+    itemsContainer.innerHTML = cart.map(item => `
+        <div class="flex justify-between">
+            <span class="truncate">${item.product.product_name} x${item.quantity}</span>
+            <span>${formatCurrency(item.product.price * item.quantity)}</span>
+        </div>
+    `).join('');
+    
+    // Update totals
+    const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+    const subtotalAmount = getSubtotal();
+    const taxAmount = getTax();
+    const totalAmount = getTotalAmount();
+    
+    itemCount.textContent = totalItems;
+    subtotal.textContent = formatCurrency(subtotalAmount);
+    tax.textContent = formatCurrency(taxAmount);
+    total.textContent = formatCurrency(totalAmount);
+    
+    // Update payment total display
+    document.getElementById('payment-total').textContent = formatCurrency(totalAmount);
+}
+
+function updatePaymentDisplay() {
+    const amount = paymentAmount ? parseFloat(paymentAmount) : 0;
+    document.getElementById('payment-amount-display').textContent = formatCurrency(amount);
+}
+
+function getTotalAmount() {
+    return getSubtotal() + getTax();
+}
+
+function getSubtotal() {
+    return cart.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
+}
+
+function getTax() {
+    return getSubtotal() * 0.2;
+}
+
+async function completePayment() {
+    const totalDue = getTotalAmount();
+    const amountPaid = parseFloat(paymentAmount) || totalDue;
+
+    if (amountPaid < totalDue) {
+        showFlashMessage('Payment amount is insufficient', 'error');
+        return;
+    }
+
+    const transactionData = {
+        total_amount: totalDue,
+        tax_amount: getTax(),
+        items_count: cart.reduce((sum, item) => sum + item.quantity, 0),
+        payment_method: selectedPaymentMethod,
+        items: cart.map(item => ({
+            product_id: item.product.id,
+            quantity: item.quantity,
+            unit_price: item.product.price,
+            total_price: item.product.price * item.quantity
+        }))
+    };
+
+    try {
+        const response = await fetch('/api/transaction', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(transactionData),
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            showFlashMessage(`Sale completed! Transaction: ${result.transaction_id}`, 'success');
+            const change = amountPaid - totalDue;
+            if (change > 0) {
+                showFlashMessage(`Change: ${formatCurrency(change)}`, 'info');
+            }
+            clearCart();
+            hidePaymentModal();
+            loadDailySales();
+            loadBrands();
+            showView('brands');
+        } else {
+            throw new Error(result.message || 'Payment failed');
+        }
+    } catch (error) {
+        console.error('Payment error:', error);
+        showFlashMessage('Payment failed: ' + error.message, 'error');
+    }
+}
+
+// Barcode Scanner Support
+let barcodeBuffer = '';
+let barcodeTimeout = null;
+
+function setupBarcodeScanner() {
+    document.addEventListener('keypress', function(e) {
+        // Ignore input if user is typing in a text field
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+            return;
+        }
+        
+        // Clear timeout if exists
+        if (barcodeTimeout) {
+            clearTimeout(barcodeTimeout);
+        }
+        
+        // Add character to buffer
+        if (e.key === 'Enter') {
+            // Process barcode
+            if (barcodeBuffer.length > 0) {
+                lookupProductByBarcode(barcodeBuffer);
+                barcodeBuffer = '';
+            }
+        } else {
+            barcodeBuffer += e.key;
+            
+            // Auto-process after 100ms of no input (typical scanner speed)
+            barcodeTimeout = setTimeout(() => {
+                if (barcodeBuffer.length > 3) { // Minimum barcode length
+                    lookupProductByBarcode(barcodeBuffer);
+                }
+                barcodeBuffer = '';
+            }, 100);
+        }
+    });
+}
+
+function lookupProductByBarcode(barcode) {
+    console.log('Looking up barcode:', barcode);
+    
+    fetch(`/api/products/barcode/${barcode}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Add product to cart
+                const product = data.product;
+                addToCart(product);
+                
+                // Show notification
+                showNotification(`Added ${product.product_name} to cart`, 'success');
+            } else {
+                showNotification('Product not found', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Barcode lookup error:', error);
+            showNotification('Error looking up product', 'error');
+        });
+}
+
+function showNotification(message, type = 'info') {
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = `notification notification-${type}`;
+    notification.style.cssText = `
+        position: fixed;
+        top: 80px;
+        right: 20px;
+        padding: 15px 20px;
+        background: ${type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#3b82f6'};
+        color: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        z-index: 10000;
+        animation: slideIn 0.3s ease-out;
+    `;
+    notification.textContent = message;
+    
+    document.body.appendChild(notification);
+    
+    // Remove after 3 seconds
+    setTimeout(() => {
+        notification.style.animation = 'slideOut 0.3s ease-in';
+        setTimeout(() => notification.remove(), 300);
+    }, 3000);
+}
+
+</script>
+{% endblock %}
